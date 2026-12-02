@@ -1021,6 +1021,9 @@ function readSettings() {
     bfEndsAt: typeof s.bfEndsAt === 'string' ? s.bfEndsAt : '',   // when the deal ends (ISO time). After that, prices go to the normal price.
     bfNormalPct: Number(s.bfNormalPct) >= 0 && Number(s.bfNormalPct) <= 300 ? Number(s.bfNormalPct) : 0,   // normal price = Black Friday price + this %
     bfBanner: s.bfBanner === true,                         // show the Black Friday strip on the storefront
+    xmasOn: s.xmasOn === true,                             // Christmas look on the storefront (snow, lights, festive strip)
+    xmasMsg: typeof s.xmasMsg === 'string' && s.xmasMsg.trim() ? s.xmasMsg.slice(0, 120) : 'Merry Christmas from CAAYO. Happy shopping!',
+    xmasEndsAt: typeof s.xmasEndsAt === 'string' ? s.xmasEndsAt : '',   // switches itself off after this time (optional)
     pickupPoints: (Array.isArray(s.pickupPoints) ? s.pickupPoints : []).map(p => ({ ...p, country: cleanCountry(p && p.country) || 'NG' })),
     ghsRate: Number(s.ghsRate) > 0 ? Number(s.ghsRate) : 130,           // naira per 1 Ghana cedi (used to show prices in cedis)
     ghsAuto: s.ghsAuto === true,                                          // fetch the live rate automatically
@@ -1050,6 +1053,7 @@ function applyBF(p, st) {
   if (Array.isArray(p.variants)) out.variants = p.variants.map(x => { const w = priceView(x.price, st); return { ...x, price: w.price, ...(w.was ? { wasPrice: w.was } : {}) }; });
   return out;
 }
+function xmasPublic() { const st = readSettings(); return { on: !!st.xmasOn && (!st.xmasEndsAt || Date.now() < Date.parse(st.xmasEndsAt)), msg: st.xmasMsg }; }
 function bfPublic() { const st = readSettings(), on = bfActive(st); return { active: on, banner: on && st.bfBanner, endsAt: on ? st.bfEndsAt : '' }; }
 
 // ===== Yuan tracker =====
@@ -1542,7 +1546,7 @@ const maskEmail = e => String(e || '').replace(/^(.).*(@.*)$/, '$1***$2');
 app.get('/api/config', (req, res) => {
   const st = readSettings();
   res.json({ usdRate: st.usdRate, freeThreshold: st.freeThreshold, doorFeeLocal: st.doorFeeLocal, doorFeeOther: st.doorFeeOther,
-    thresholdAllStates: st.thresholdAllStates, pickupPoints: publicPickups(), expressPerKg: expressRates(), bf: bfPublic(), localStates: LOCAL_STATES, whatsapp: SUPPORT_PHONE, supportEmail: SUPPORT_EMAIL, googleClientId: GOOGLE_CLIENT_ID, banners: st.banners, collections: st.collections, customCategories: st.customCategories,
+    thresholdAllStates: st.thresholdAllStates, pickupPoints: publicPickups(), expressPerKg: expressRates(), bf: bfPublic(), xmas: xmasPublic(), localStates: LOCAL_STATES, whatsapp: SUPPORT_PHONE, supportEmail: SUPPORT_EMAIL, googleClientId: GOOGLE_CLIENT_ID, banners: st.banners, collections: st.collections, customCategories: st.customCategories,
     ghsRate: ghsRateNow(), intlSeaUsd: st.intlSeaUsd, intlAirUsd: st.intlAirUsd, intlFreeSoon: st.intlFreeSoon });
 });
 
@@ -1964,6 +1968,9 @@ app.post('/api/admin/settings', requireAdmin, (req, res) => {
     bfEndsAt: typeof b.bfEndsAt === 'string' ? (b.bfEndsAt && !isNaN(Date.parse(b.bfEndsAt)) ? new Date(b.bfEndsAt).toISOString() : '') : cur.bfEndsAt,
     bfNormalPct: b.bfNormalPct !== undefined && Number(b.bfNormalPct) >= 0 && Number(b.bfNormalPct) <= 300 ? Number(b.bfNormalPct) : cur.bfNormalPct,
     bfBanner: typeof b.bfBanner === 'boolean' ? b.bfBanner : cur.bfBanner,
+    xmasOn: typeof b.xmasOn === 'boolean' ? b.xmasOn : cur.xmasOn,
+    xmasMsg: typeof b.xmasMsg === 'string' ? cleanText(b.xmasMsg).slice(0, 120) || cur.xmasMsg : cur.xmasMsg,
+    xmasEndsAt: typeof b.xmasEndsAt === 'string' ? (b.xmasEndsAt && !isNaN(Date.parse(b.xmasEndsAt)) ? new Date(b.xmasEndsAt).toISOString() : '') : cur.xmasEndsAt,
     pickupPoints: points,
     ghsRate: Number(b.ghsRate) > 0 ? Number(b.ghsRate) : cur.ghsRate,
     ghsAuto: typeof b.ghsAuto === 'boolean' ? b.ghsAuto : cur.ghsAuto,
